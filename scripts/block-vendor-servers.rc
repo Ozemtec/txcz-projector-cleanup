@@ -1,0 +1,6 @@
+
+# --- block TXCZ vendor servers (txcz-projector-cleanup; rollback: delete this block) ---
+# api.shzhtxcz.com, api.openzapptv.com, euads-o.api.leiniao.com as resolved on 2026-12-07
+on property:sys.boot_completed=1
+    exec_background u:r:su:s0 root root -- /system/bin/iptables -w 5 -I OUTPUT -d 47.113.90.237,43.135.209.31,8.222.221.160 -j REJECT
+# --- end block vendor servers ---

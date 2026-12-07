@@ -1,0 +1,5 @@
+# never commit malware binaries or device dumps
+*.bin
+pulled/
+backup/
+*.orig*

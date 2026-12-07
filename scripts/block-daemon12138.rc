@@ -1,0 +1,12 @@
+
+# --- block daemon12138 backdoor (txcz-projector-cleanup; rollback: delete this block) ---
+on boot
+    mount none /system/bin/toybox /system/bin/daemon12138 bind
+
+on property:init.svc.daemon12138=restarting
+    stop daemon12138
+
+on property:sys.boot_completed=1
+    exec_background u:r:su:s0 root root -- /system/bin/iptables -w 5 -I OUTPUT -p tcp -m multiport --dports 9000,12341,12342,22221,58000 -j REJECT
+    exec_background u:r:su:s0 root root -- /system/bin/ip6tables -w 5 -I OUTPUT -p tcp -m multiport --dports 9000,12341,12342,22221,58000 -j REJECT
+# --- end block daemon12138 ---
