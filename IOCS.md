@@ -11,6 +11,14 @@ Observed on one TXCZ RK3326 projector (Android TV 12, build `eng.20251111.095530
 | `/vendor/etc/init/hw/init.rk30board.rc` | `on property:persist.daemon12138_switch=1/0` start/stop triggers |
 | `/data/data/com.shzhtxcz.txbox/shared_prefs/apk.xml` | list of payloads txbox installs (`com.rockchip.itvbox` = 3200) |
 
+`/system/bin/daemon12138` as pulled from this firmware (the sample itself is not in this repository):
+
+| | |
+|---|---|
+| SHA-256 | `af1ecf8fc1bf25ad10763c866233e539f907ad3d7218caeddf52a7a340d896fc` |
+| Size | 10 763 632 bytes |
+| Type | ELF 32-bit LSB PIE, ARM EABI5, Android 24, NDK r25c, stripped |
+
 Strings in `daemon12138` include `main.startHeartbeat`, `main.postToServer`, `main.run_client`,
 `main.run_dockerVmPhone`, `main.dockerInit`, `install com.setting.service`, `/data/local/tmp/app.apk`,
 `/data/local/tmp/runsh.apk`, and `github.com/chromedp/cdproto` (headless browser control).
