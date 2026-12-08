@@ -4,8 +4,9 @@
 применимо к другим устройствам: универсальная проверка, известные семейства заводских вредоносов
 и что делать с телевизором на webOS.
 
-Сведения собраны 2026-12-08 из открытых источников (ссылки внизу). Мы сами проверяли только свой
-проектор, остальное пересказ чужих исследований.
+Сведения собраны 2026-12-08 из открытых источников на английском, китайском, русском и
+португальском (ссылки внизу). Мы сами проверяли только свой проектор, остальное пересказ чужих
+исследований.
 
 ## Шаг 1. Включить ADB
 
@@ -46,11 +47,42 @@ MAC-адреса, серийного номера и IP, его можно вы�
 |---|---|---|---|
 | **GreedyRat** (`daemon12138`) | ТВ-приставки T95MAX, T95N, MXQ PRO, A95X F3, HK1 RBOX; проекторы HY320 и наш HY400 на прошивке TXCZ | `/system/bin/daemon12138`, `/system/etc/init/vendor.daemon12138.rc`, `/data/adb/prebuilt/`, процессы `systemServerN` | На TXCZ RK3326: инструкция этого репозитория. На остальных: временно `su 0 stop daemon12138`; постоянная блокировка требует проверить всё заново под конкретную прошивку |
 | **Прокси-бот TXCZ** | наш HY400 | `com.rockchip.itvbox`, установщик `com.shzhtxcz.txbox` | `scripts/cleanup.sh`, только на TXCZ |
-| **Hotack SilentSDK** | проекторы на Allwinner H713: Nonete HY260Pro; по данным авторов, вероятно, Magcubic HY300/HY320 и их клоны | `com.hotack.silentsdk`, `com.htc.storeos`, `com.me.cash5`, `/system/bin/qw`, поддельный отпечаток `ADT-3` | `pm disable-user --user 0` для `com.hotack.silentsdk`, `com.hotack.writesn`, `com.htc.storeos`, `com.htc.eventuploadservice`, `com.htc.expandsdk`, `com.htc.htcotaupdate`. Бинарник `qw` так не отключается |
-| **Vo1d** | дешёвые ТВ-приставки на AOSP (R4, «TV BOX», KJ-SMART4KVIP) | `/system/xbin/vo1d`, `/system/xbin/wd`, `/system/bin/debuggerd_real` | Программно без root почти не лечится. Изолировать или заменить приставку |
+| **Hotack SilentSDK / BADBOX 2.0** | проекторы на Allwinner: Nonete HY260Pro, Magcubic HY300/HY320/HY350 Max, модели на H713 | `com.hotack.silentsdk`, `com.htc.storeos`, `com.me.cash5`, `/system/bin/qw`, `/system/xbin/hotacksu`, поддельный отпечаток `ADT-3`; на HY350 Max **поддельный Google Play** (`com.android.vending` из APK «Tubesky») | `pm disable-user --user 0` для `com.hotack.silentsdk`, `com.hotack.writesn`, `com.htc.storeos`, `com.htc.eventuploadservice`, `com.htc.expandsdk`, `com.htc.htcotaupdate`. Бинарники `qw` и `hotacksu` так не отключаются. Лаунчер `com.htc.magcubicos` не трогать: в нём настройки трапеции |
+| **Vo1d** | дешёвые ТВ-приставки на AOSP (R4, «TV BOX», KJ-SMART4KVIP), проектор AODIN X1BQ | `/system/xbin/vo1d`, `/system/xbin/wd`, `/system/bin/debuggerd_real` | Программно без root почти не лечится. Изолировать или заменить устройство |
+| **XCPE** (Videostrong) | ТВ-приставки производства Videostrong (Шэньчжэнь), в том числе MECOOL; больше 1,3 млн устройств. Google в ноябре 2026 исключил производителя из сертификации | пакеты `x.cpe` / `com.oemservice`, `com.abc.nexus`, `com.android.system.ntp`, `com.android.sso.auth.handler`, `com.vs.grass`, `com.gaganode`; свойства `persist.networkstack.*`; MQTT на портах 3885–3887 | Заглушка лежит в `/oem/` и после удаления ставится обратно. Полностью не лечится, только изоляция или замена. Сторонние утилиты отключения есть (ссылки ниже), мы их не проверяли |
+| **BADBOX 1/2, Keenadu** (потомки Triada) | ТВ-приставки без сертификации (T95, X96, MXQ и др.), планшеты | вшиты в системную библиотеку `libandroid_runtime.so`: строки `xlogd.jar`, `Corejava`, `vndx_10x`, `AKServer`; папка `/data/system/Corejava/` | **Не отключается**: код сидит внутри каждого приложения. Только чистая прошивка от производителя или отключение от сети |
+| **Kimwolf** | ТВ-приставки X96Q, MX10, SuperBox, «TV BOX»; 1,8 млн устройств, в основном DDoS | пакеты `com.n2.systemservice06x`, процессы `netd_services` / `tv_helper` | `pm disable-user` пакета. Kimwolf заходит и через открытый ADB, так что после проверки ADB надо выключить |
 
 Отключение через `pm disable-user` обратимо (`pm enable`). Удалять файлы из `/system` и `/vendor`
 и шить чужие прошивки мы не советуем: так проще всего получить кирпич.
+
+### Лечится или нет
+
+- **Лечится обратимо**, без записи в разделы: всё, что живёт отдельным приложением
+  (TXCZ-бот, Hotack SilentSDK, Kimwolf). Делается через `pm disable-user`, отменяется через `pm enable`.
+- **Глушится с риском**: отдельный исполняемый файл с автозапуском (GreedyRat, `qw`, Vo1d). Нужен
+  root и запись в системный раздел. Мы сделали это для одной прошивки (TXCZ), для других всё
+  надо перепроверять заново.
+- **Не лечится программно**: код внутри системной библиотеки или раздела, который восстанавливает
+  сам себя (BADBOX в `libandroid_runtime.so`, Keenadu, XCPE в `/oem/`). Варианты: чистая прошивка
+  от производителя (её обычно нет), гостевая сеть без доступа к остальным устройствам, возврат
+  или замена на сертифицированное устройство (список партнёров Google: android.com/certified/partners).
+
+### Разборы по конкретным устройствам
+
+Это чужие репозитории. Мы взяли из них только списки следов (текст), их программы не запускали и не
+проверяли. Читайте и используйте на свой риск.
+
+| Устройство | Семейство | Репозиторий |
+|---|---|---|
+| Magcubic HY350 Max (Allwinner H726) | BADBOX 2.0 / SilentSDK | github.com/maximilian-sh/hy350max-badbox-removal |
+| Проекторы на Allwinner H713 (Wielo, Atongmu и др.) | BADBOX | github.com/florentineprinzessinzusachsen/badbox-h713-projector |
+| Nonete HY260Pro | Hotack SilentSDK | github.com/Kavan00/Android-Projector-C2-Malware |
+| Проектор AODIN X1BQ | Vo1d | github.com/jrm360seclab/aodin-vo1d-malware |
+| ТВ-приставки на Amlogic S905W2 | BADBOX в `libandroid_runtime.so` | github.com/PeterkoCZ91/android-tvbox-badbox-cleanup |
+| Приставки Videostrong / MECOOL | XCPE | github.com/burakztrk/xcpe-guard, github.com/CodaMinds-com/xcpe-tvbox-cleaner |
+| Планшеты | Keenadu | github.com/sioaeko/AndroidKeenaduAutoScanner |
+| HY300 на RK3326 | GreedyRat | github.com/BruBread/Hy300-Root |
 
 ## Wanbo
 
@@ -117,6 +149,13 @@ Android почти всегда находится, если копнуть гл
 - CleanYourTV, Magcubic HY300/HY320: https://cleanyourtv.com/guides/magcubic-hy300-hy320-projector-clean/
 - CleanYourTV, Wanbo X5 Pro: https://github.com/Gathin23/cleanyourtv/pull/303
 - Dr.Web, Vo1d: https://news.drweb.com/show/?i=14900
+- Google GTIG, XCPE, 2026-11-03: https://cloud.google.com/blog/topics/threat-intelligence/shutting-the-door-on-the-xcpe-botnet/
+- XLab, Kimwolf, 2025-12-17: https://blog.xlab.qianxin.com/kimwolf-botnet/
+- Kaspersky, Keenadu: https://securelist.com/keenadu-campaign/116245/
+- Kaspersky, обзор ботнетов на ТВ-приставках (рус.): https://www.kaspersky.ru/blog/android-tv-botnet/41888/
+- Anatel (Бразилия), исследование BadBox 2.0: https://www.gov.br/anatel/pt-br/assuntos/noticias/anatel-emite-alerta-sobre-malware-bad-box-2-0-em-tv-boxes-piratas
+- Krebs on Security, кто управляет BADBOX 2.0: https://krebsonsecurity.com/2026/01/who-operates-the-badbox-2-0-botnet/
+- Репозитории с разборами конкретных устройств: таблица «Разборы по конкретным устройствам» выше
 - LG, Developer Mode: https://webostv.developer.lge.com/develop/getting-started/developer-mode-app
 - LG, webOS Hub: https://www.lg.com/global/newsroom/news/media-entertainment-solution/lg-advances-its-smart-tv-platform-business-with-webos-hub/
 - webOS Homebrew: https://www.webosbrew.org/rooting
