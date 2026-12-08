@@ -53,6 +53,11 @@ dumpsys package packages 2>/dev/null | awk '
   /^  Package \[/ { p=$2; gsub(/[\[\]]/,"",p) }
   /android.permission.INSTALL_PACKAGES: granted=true/ { print p }' | sort -u | \
   grep -vE "^(android|com\.android\..*|com\.google\.android\..*|com\.google\..*)$" | sed 's/^/    /'
+echo "  non-AOSP apps running as the system user (UID 1000, can install apps and change settings):"
+dumpsys package packages 2>/dev/null | awk '
+  /^  Package \[/ { p=$2; sub(/^\[/,"",p); sub(/\]$/,"",p) }
+  /sharedUser=.*android\.uid\.system/ { print p }' | sort -u | \
+  grep -vE "^(android|com\.android\..*|com\.google\.android\..*)$" | sed 's/^/    /'
 
 echo "== GreedyRat / daemon12138 (XLab, 2026)"
 for f in /system/bin/daemon12138 /system/etc/init/vendor.daemon12138.rc; do
@@ -61,7 +66,13 @@ done
 if grep -q " /system/bin/daemon12138 " /proc/mounts; then ok "daemon12138 is neutralised by a bind-mount (this repo's block)"; fi
 P=$(pidof daemon12138); [ -n "$P" ] && hit "daemon12138 is RUNNING (pid $P)"
 [ -n "$(getprop init.svc.daemon12138)" ] && echo "  init.svc.daemon12138 = $(getprop init.svc.daemon12138)"
-asroot "ls -d /data/adb/prebuilt /data/cells 2>/dev/null" | while read d; do hit "GreedyRat payload directory $d"; done
+for d in /data/adb/prebuilt /data/cells; do
+  n=$(asroot "ls -A $d 2>/dev/null | wc -l")
+  if asroot "[ -d $d ]"; then
+    if [ "${n:-0}" -gt 0 ]; then hit "GreedyRat payload directory $d ($n entries)"
+    else warn "GreedyRat directory $d exists but is empty (created, no payload downloaded)"; fi
+  fi
+done
 [ $SU = 1 ] || echo "  (no root: /data/adb/prebuilt and /data/cells could not be checked)"
 ps -A 2>/dev/null | grep -E " systemServer[0-9]+$" | while read l; do hit "GreedyRat slot process: $l"; done
 for p in org.happy12138 com.setting.service; do has_pkg $p && hit "package $p ($(pkg_state $p))"; done
@@ -81,8 +92,11 @@ file_hit /system/bin/qw /system/etc/init/qw.rc /system/xbin/hotacksu \
          /system/lib/libxfjall.so /system/lib64/libxfjall.so /vendor/lib/libxfjall.so
 file_warn /system/bin/systemmixservice /system/bin/appsdisable /system/bin/gmsopt \
           /system/priv-app/AshdSysApp /system/priv-app/NFXAccessibility
-# HY350 Max ships a fake "Google Play" under the real package name com.android.vending
-pm path com.android.vending 2>/dev/null | grep -qi tubesky && hit "fake Google Play: com.android.vending is the 'Tubesky' APK"
+# The HY350 Max write-up reports a fake "Google Play" shipped as Tubesky.apk. On our TXCZ HY400 the
+# same folder name held the GENUINE Play Store (signing cert SHA-1 38918a453d07199354f8b19af05ec6562ced5788),
+# so the folder name alone is only a reason to check the certificate (see OTHER_DEVICES.md).
+pm path com.android.vending 2>/dev/null | grep -qi tubesky && \
+  warn "Google Play lives in a 'Tubesky' folder: check its signing certificate (OTHER_DEVICES.md), it may be fake or genuine"
 case "$(getprop ro.build.fingerprint)" in
   ADT-3/*|google/adt3/*) [ "$(getprop ro.product.brand)" = google ] || \
     warn "fingerprint claims Google ADT-3 on a '$(getprop ro.product.brand)' device (spoofed certification, a BADBOX 2.0 tell)";;
@@ -157,6 +171,8 @@ HITS=$(grep -c "FOUND:" $LOG)
 echo "== verdict"
 if [ "$HITS" -gt 0 ]; then
   echo "  $HITS known malware trace(s) found. Do not log into your accounts on this device; see OTHER_DEVICES.md."
+  grep -q "ok:    daemon12138 is neutralised" $LOG && \
+    echo "  Note: daemon12138 files are still on disk but neutralised by this repo's block; those hits are expected after cleanup."
 else
   echo "  No known malware traces found. Warnings above (if any) are worth a look but are not proof of infection."
 fi
