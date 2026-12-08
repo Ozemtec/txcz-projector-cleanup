@@ -29,6 +29,25 @@ actually happened.
 - On Git Bash for Windows set `MSYS_NO_PATHCONV=1`, otherwise `/data/local/tmp` is rewritten to a
   Windows path.
 
+## First: is this the same device?
+
+Run the generic, read-only `scripts/check-any.sh` on **any** device before anything else (detached,
+log in `/data/local/tmp/check-any.log`). Then branch:
+
+- `ro.txcz.model` contains `daemon12138`, the platform is `rk3326` and the reference table below
+  matches → continue with Phases 1-4.
+- Anything else (Wanbo, Allwinner HY300/HY320, a TV box, another Rockchip) → **do not run
+  `cleanup.sh` or `patch-vendor-rc.sh`**: their package lists and the vendor rc patch are specific
+  to this firmware. Report the `check-any.sh` findings, then follow
+  [OTHER_DEVICES.md](OTHER_DEVICES.md): reversible `pm disable-user` of the packages it names, and
+  nothing that writes partitions unless you have re-derived every check in Phase 3 for that device
+  and the human said yes.
+- If the TV runs real webOS (no ADB at all), see the webOS section of OTHER_DEVICES.md.
+
+On devices where the Build-number tap works, ADB is the normal Developer options → USB/Network
+debugging, usually port 5555, or Android 11+ "Wireless debugging" with a pairing code and a port
+shown on screen (`adb pair IP:PORT`, then `adb connect IP:PORT`). Still never port-scan.
+
 ## Expected device (reference)
 
 | Check | Reference value |

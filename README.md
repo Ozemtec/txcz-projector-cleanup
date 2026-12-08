@@ -4,9 +4,17 @@
 root-бэкдор `daemon12138` в прошивке и прокси-бот `com.rockchip.itvbox`, который тихо ставит
 утилита производителя `txbox`.
 
+`daemon12138` оказался ботнетом **GreedyRat**, который в ноябре 2026 описала лаборатория XLab
+(QiAnXin): хеш нашего образца есть в их списке. Ботнет живёт на ТВ-приставках и проекторах, у XLab
+больше 100 тысяч активных заражённых устройств в день. Подробности в [IOCS.md](IOCS.md).
+
 Репозиторий написан так, чтобы его можно было **скормить ИИ-агенту** (Claude Code и т. п.)
 вместе с доступом к ADB, и агент повторил диагностику и чистку на вашем устройстве. Для агента
 есть отдельная инструкция: [AGENT_PLAYBOOK.md](AGENT_PLAYBOOK.md).
+
+**Другой проектор, ТВ-приставка или телевизор?** Начните с [OTHER_DEVICES.md](OTHER_DEVICES.md):
+там универсальная проверка `scripts/check-any.sh` (только чтение, для любого Android-устройства),
+что известно про Wanbo и HY300/HY320 и как проверить телевизор на webOS.
 
 > ⚠️ **Проверено на одном устройстве.** Другая прошивка может отличаться, и неверная запись в
 > `/vendor` способна превратить проектор в кирпич (восстановление через Rockchip MaskROM требует
@@ -37,7 +45,7 @@ root-бэкдор `daemon12138` в прошивке и прокси-бот `com.
 
 Полный список индикаторов: [IOCS.md](IOCS.md).
 
-1. **`/system/bin/daemon12138`.** Go-бинарник ~10 МБ, работает от root (`u:r:su:s0`), запускается
+1. **`/system/bin/daemon12138` (GreedyRat).** Go-бинарник ~10 МБ, работает от root (`u:r:su:s0`), запускается
    из `/system/etc/init/vendor.daemon12138.rc` после загрузки (`sys.boot_completed=1`). В строках
    видны функции heartbeat, отправки на сервер, скачивания и установки APK, запуска «виртуального
    телефона» в контейнере, а также headless-браузер (chromedp). Домены: `aibigdatausa.com`,
@@ -91,6 +99,7 @@ root-бэкдор `daemon12138` в прошивке и прокси-бот `com.
 ```bash
 adb connect <ip>:3268
 adb push scripts/*.sh scripts/*.rc /data/local/tmp/
+adb shell sh /data/local/tmp/check-any.sh        # только чтение: есть ли известные вредоносы
 adb shell sh /data/local/tmp/audit.sh            # только чтение: что есть на устройстве
 adb shell sh /data/local/tmp/cleanup.sh          # пакеты и компоненты (обратимо)
 adb shell sh /data/local/tmp/patch-vendor-rc.sh  # проверки; запись только с --yes
@@ -122,8 +131,12 @@ adb shell sh /data/local/tmp/verify.sh
 
 ## Похожие работы
 
+- [XLab: GreedyRat](https://blog.xlab.qianxin.com/greedyrat-turns-android-tv-boxes-into-a-money-printing-cloud-phone-farm-proxyjacking-empire/):
+  исследование ботнета, к которому относится `daemon12138`.
 - [BruBread/Hy300-Root](https://github.com/BruBread/Hy300-Root): HY300 на RK3326, отсюда идея
   блокировки через bind-mount в vendor rc.
+- [Kavan00/Android-Projector-C2-Malware](https://github.com/Kavan00/Android-Projector-C2-Malware):
+  другое семейство (Hotack SilentSDK) на проекторах с Allwinner H713.
 - [mmgois/hy300-hi3751v350-debloat](https://github.com/mmgois/hy300-hi3751v350-debloat): тот же класс
   устройств на HiSilicon.
 - [CleanYourTV: HY300/HY320 guide](https://cleanyourtv.com/guides/magcubic-hy300-hy320-projector-clean/).
